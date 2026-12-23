@@ -24,5 +24,5 @@ to change the port. Games live in memory, so a server restart ends them.
 - **En passant:** goes by appearances, so a fake pawn can be taken that way.
 - **Draws:** agreement, threefold repetition, 50 quiet moves each, or no moves.
 
-`game.js` holds the rules, `server.js` the rooms, `public/index.html` the page.
+`game.js` holds the rules, `server.js` the rooms, `index.html` the page.
 The server sends each player only what they may know (`viewFor` in `game.js`).

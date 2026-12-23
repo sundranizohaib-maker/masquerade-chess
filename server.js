@@ -6,7 +6,7 @@ import * as chess from './game.js';
 const PORT = process.env.PORT || 3000;
 const IDLE_MS = 6 * 60 * 60 * 1000;
 const LETTERS = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
-const page = readFileSync(new URL('./public/index.html', import.meta.url));
+const page = readFileSync(new URL('./index.html', import.meta.url));
 const rooms = new Map(); // kept in memory: restarting the server ends all games
 
 const newSeat = color => ({ token: randomBytes(18).toString('base64url'), color, streams: new Set() });
