@@ -1,0 +1,8 @@
+# Lets Render set up the game by itself: https://render.com/deploy?repo=https://github.com/sundranizohaib-maker/masquerade-chess
+services:
+  - type: web
+    name: masquerade-chess
+    runtime: node
+    plan: free
+    buildCommand: npm install
+    startCommand: npm start
