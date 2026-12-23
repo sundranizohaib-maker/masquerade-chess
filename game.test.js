@@ -1,103 +1,119 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { newGame, lockSetup, move, viewFor, movesFor } from './game.js';
+import { HOME, canSwap, legal } from './engine.js';
+import { newGame, lockSetup, move, viewFor, resign, offerDraw, tick } from './game.js';
 
-const sq = n => n.charCodeAt(0) - 97 + (n[1] - 1) * 8;
-const start = (w, b) => {
-  const g = newGame();
-  lockSetup(g, 'w', w?.map(sq) ?? null);
-  lockSetup(g, 'b', b?.map(sq) ?? null);
+const sq = n => n.charCodeAt(0) - 97 + (8 - n[1]) * 8;
+const start = (w, b, tc) => {
+  const g = newGame(tc);
+  lockSetup(g, 1, w?.map(sq) ?? null);
+  lockSetup(g, -1, b?.map(sq) ?? null);
   return g;
 };
-const play = (g, ...ms) => ms.forEach(m => move(g, g.turn, sq(m.slice(0, 2)), sq(m.slice(2, 4)), m[4]));
+const play = (g, ...ms) => ms.forEach(m => move(g, g.now.S.t, sq(m.slice(0, 2)) | sq(m.slice(2, 4)) << 6));
+const secret = v => ({ ...v, clock: 0 });
 
 test('standard setup has 20 opening moves', () => {
-  assert.equal(Object.values(movesFor(start(), 'w')).flat().length, 20);
+  assert.equal(viewFor(start(), 1).v.legal.length, 20);
 });
 
-test('opponent view is identical whether or not a swap happened', () => {
-  const plain = viewFor(start(), 'b');
-  const pairs = [];
-  for (let a = 0; a < 16; a++) for (let b = a + 1; b < 16; b++) pairs.push([a, b]);
-  for (const pair of pairs) {
+test('before and at the start, a swap changes nothing the opponent can see', () => {
+  const plain = secret(viewFor(start(), -1));
+  let checked = 0;
+  for (let a = 48; a < 64; a++) for (let z = a + 1; z < 64; z++) {
     const g = newGame();
-    if (g.board[pair[0]].t === g.board[pair[1]].t) { assert.throws(() => lockSetup(g, 'w', pair)); continue; }
-    lockSetup(g, 'w', pair);
-    lockSetup(g, 'b', null);
-    assert.deepEqual(viewFor(g, 'b'), plain);
+    if (!canSwap(a, z)) { assert.throws(() => lockSetup(g, 1, [a, z])); continue; }
+    lockSetup(g, 1, [a, z]);
+    assert.equal(viewFor(g, -1).sw, null);
+    lockSetup(g, -1, null);
+    const v = secret(viewFor(g, -1));
+    assert.deepEqual(v, plain);
+    checked++;
   }
+  assert.ok(checked > 60);
 });
 
-test('disguise survives a plausible move and breaks on an impossible one', () => {
-  const g = start(['d1', 'e2']); // queen on e2 dressed as a pawn
-  play(g, 'e2e4', 'a7a6');
-  assert.equal(viewFor(g, 'b').board[sq('e4')].t, 'p');
-  assert.equal(viewFor(g, 'b').log[0].t, 'p');
-  play(g, 'e4h4');
-  assert.equal(viewFor(g, 'b').board[sq('h4')].t, 'q');
-  assert.equal(viewFor(g, 'b').log[2].exposed, 'p');
+test('a disguise survives odd moves and drops for both pieces on capture', () => {
+  const g = start(['d1', 'e2']); // queen dressed as a pawn on e2
+  play(g, 'e2a6');
+  let v = viewFor(g, -1);
+  assert.equal(v.v.view[sq('a6')], 1);
+  assert.equal(v.v.log[0], 'a6');
+  assert.equal(v.sw, null);
+  play(g, 'b7a6');
+  v = viewFor(g, -1);
+  assert.deepEqual(v.sw, ['d1', 'e2'].map(sq));
+  assert.equal(v.v.view[sq('d1')], 1);
+  assert.deepEqual(v.v.took[-1], [5]);
 });
 
-test('fake pawn can be taken en passant', () => {
-  const g = start(['d1', 'e2'], null);
-  play(g, 'a2a3', 'd7d5', 'a3a4', 'd5d4', 'e2e4', 'd4e3');
-  assert.equal(g.board[sq('e4')], null);
-  assert.deepEqual(g.log.at(-1).taken, { t: 'q', look: 'p' });
-});
-
-test('taking the decoy king does not win, taking the real one does', () => {
-  const g = start(null, ['e8', 'd8']); // real king on d8
-  play(g, 'e2e4', 'f7f6', 'd1h5', 'a7a6', 'h5e8');
-  assert.equal(g.phase, 'play');
-  play(g, 'a6a5', 'e8d8');
-  assert.equal(g.winner, 'w');
-  assert.equal(g.reason, 'king');
-});
-
-test('a hidden attacker gives no danger warning, a visible one does', () => {
-  const hidden = start(['d1', 'e2']);
-  play(hidden, 'e2e4', 'e7e5', 'a2a3', 'd7d6', 'a3a4', 'd6d5', 'e4d5', 'a7a6');
-  assert.equal(viewFor(hidden, 'b').board[sq('d5')].t, 'p'); // took like a pawn
-  play(hidden, 'd5d6', 'a6a5', 'd6e6'); // sideways: exposed
-  assert.equal(viewFor(hidden, 'b').danger, sq('e8'));
-  const quiet = start(['d1', 'e2']);
-  play(quiet, 'e2e4', 'f7f5', 'e4f5', 'e7e5', 'f5e6'); // looks like en passant square, but queen did not capture
-  assert.equal(viewFor(quiet, 'b').board[sq('e6')].t, 'q');
-  assert.ok(quiet.board[sq('e5')]);
-  const silent = start(['d1', 'e2']);
-  play(silent, 'e2e4', 'd7d5', 'e4d5', 'e7e6', 'd5e6');
-  assert.equal(viewFor(silent, 'b').board[sq('e6')].t, 'p');
-  assert.equal(viewFor(silent, 'b').danger, null);
-});
-
-test('castling needs the real king and rook at home', () => {
-  const line = ['g1f3', 'a7a6', 'g2g3', 'a6a5', 'f1g2', 'a5a4', 'e1g1'];
+test('checkmate ends the game', () => {
   const g = start();
-  play(g, ...line);
-  assert.equal(g.board[sq('f1')].t, 'r');
-  assert.throws(() => play(start(['h1', 'a2']), ...line));
+  play(g, 'f2f3', 'e7e5', 'g2g4', 'd8h4');
+  assert.deepEqual(viewFor(g, 1).v.end, { win: -1, why: 'Checkmate' });
+  assert.throws(() => play(g, 'a2a3'));
 });
 
-test('promotion exposes a disguised pawn', () => {
-  const g = start(['b1', 'a2']); // pawn on b1 dressed as a knight
-  g.board.fill(null, 8, 64);
-  g.board[sq('h8')] = { c: 'b', t: 'k', look: 'k', moved: true };
-  g.board[sq('b7')] = g.board[sq('b1')];
-  g.board[sq('b1')] = null;
-  play(g, 'b7b8r');
-  assert.equal(viewFor(g, 'b').board[sq('b8')].t, 'r');
+test('no hint of "no swap": check marker and ambiguous moves stay quiet', () => {
+  const g = start();
+  play(g, 'g1f3', 'a7a6', 'd2d3', 'a6a5', 'b1d2');
+  assert.equal(viewFor(g, -1).v.log.at(-1), 'Nd2');
+  assert.equal(viewFor(g, 1).v.log.at(-1), 'Nbd2');
+  const h = start();
+  play(h, 'e2e4', 'f7f6', 'd1h5');
+  assert.equal(viewFor(h, -1).v.ck, sq('e8'));
+  assert.equal(viewFor(h, 1).v.ck, -1);
+  assert.equal(viewFor(h, 1).v.chk, true);
 });
 
-test('random games never leak a hidden type', () => {
-  for (let n = 0; n < 200; n++) {
-    const g = start([['d1', 'e2'], ['e1', 'a2'], ['b1', 'h1']][n % 3], [['d8', 'c7'], ['e8', 'b8'], ['a8', 'g7']][n % 3]);
-    for (let i = 0; i < 300 && g.phase === 'play'; i++) {
-      const all = Object.entries(movesFor(g, g.turn)).flatMap(([f, ts]) => ts.map(t => [+f, t]));
-      move(g, g.turn, ...all[Math.floor(Math.random() * all.length)]);
-      if (g.phase !== 'play') break;
-      for (const c of ['w', 'b']) {
-        viewFor(g, c).board.forEach((p, s) => { if (p && p.c !== c) assert.equal(p.t, g.board[s].look); });
+test('clocks start after the first move and end the game', () => {
+  const g = start(null, null, 1);
+  assert.equal(tick(g, Date.now() + 1e6), false);
+  play(g, 'e2e4');
+  assert.equal(tick(g, Date.now() + 30000), false);
+  assert.equal(tick(g, Date.now() + 61000), true);
+  assert.equal(viewFor(g, 1).v.end.win, 1);
+  assert.throws(() => play(g, 'e7e5'));
+});
+
+test('resign and draw', () => {
+  const g = start(); resign(g, 1);
+  assert.equal(viewFor(g, 1).v.end.win, -1);
+  const h = start(); offerDraw(h, 1); offerDraw(h, 1);
+  assert.equal(viewFor(h, 1).v.end, null);
+  offerDraw(h, -1);
+  assert.equal(viewFor(h, 1).v.end.win, 0);
+});
+
+test('bad input is refused', () => {
+  const g = newGame();
+  for (const bad of [[1], 'ab', [48, 99], [48, 8], [0, 1], {}]) assert.throws(() => lockSetup(g, 1, bad));
+  assert.throws(() => move(g, 1, 0));
+  const h = start();
+  for (const bad of [undefined, null, '1', -1, 1e9, NaN]) assert.throws(() => move(h, 1, bad));
+});
+
+test('random games never leak a hidden piece', () => {
+  const W = [['d1', 'e2'], ['e1', 'a2'], ['b1', 'h1'], ['c1', 'd1']], B = [['d8', 'c7'], ['e8', 'b8'], ['a8', 'g7'], null];
+  let hiddenSeen = 0, promos = 0;
+  for (let n = 0; n < 60; n++) {
+    const g = start(W[n % 4], B[(n >> 2) % 4]);
+    for (let i = 0; i < 120 && !g.now.end; i++) {
+      const all = legal(g.now.S);
+      const m = all[Math.floor(Math.random() * all.length)];
+      if (m >> 12) promos++;
+      move(g, g.now.S.t, m);
+      for (const me of [1, -1]) {
+        const v = viewFor(g, me), them = g.now.hid[-me];
+        assert.ok(v.v.last < 4096);
+        if (!g.now.open[-me]) assert.equal(v[me > 0 ? 'sb' : 'sw'], null);
+        if (them) { hiddenSeen++; them.at.forEach((s, j) => {
+          assert.equal(v.v.view[s], them.as[j]);
+          assert.ok(!v.v.mk.includes(s));
+        }); }
       }
     }
   }
+  assert.ok(hiddenSeen > 100);
+  assert.equal(HOME.length, 64);
 });

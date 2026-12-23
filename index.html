@@ -1,292 +1,280 @@
-<!doctype html>
-<html lang="en">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Masquerade Chess</title>
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Masquerade chess</title>
+<meta name="description" content="Chess where each player secretly swaps two of their own pieces before the first move. Play a friend online or the computer.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,700&family=Figtree:wght@400;600;700&display=swap">
 <style>
-:root { --bg:#1d1a2b; --panel:#29253b; --line:#443e5e; --ink:#f3eee3; --dim:#b3abc4; --gold:#e9b949; --red:#e0604c; --light:#e6dcc6; --dark:#8a7396; }
-* { box-sizing:border-box; }
-[hidden] { display:none !important; }
-body { margin:0; min-height:100vh; background:var(--bg); color:var(--ink); font:16px/1.5 system-ui,sans-serif; }
-h1,h2 { font-family:Georgia,'Times New Roman',serif; line-height:1.15; margin:0; text-wrap:balance; }
-p { margin:0; }
-button,input { font:inherit; color:inherit; }
-.btn { border:1px solid var(--line); background:transparent; border-radius:8px; padding:10px 16px; cursor:pointer; }
-.btn:hover { border-color:var(--dim); }
-.btn.main { background:var(--gold); border-color:var(--gold); color:#231c08; font-weight:600; }
-.btn:disabled { opacity:.45; cursor:default; }
-:focus-visible { outline:3px solid var(--gold); outline-offset:2px; }
-
-#home { max-width:460px; margin:0 auto; padding:12vh 20px 40px; display:grid; gap:24px; }
-#home h1 { font-size:44px; }
-#home p { color:var(--dim); }
-#joinForm { display:flex; gap:8px; }
-#codeIn { flex:1; min-width:0; background:var(--panel); border:1px solid var(--line); border-radius:8px; padding:10px 14px; text-transform:uppercase; }
-#codeIn::placeholder { text-transform:none; color:var(--dim); }
-
-#game { max-width:1080px; margin:0 auto; padding:20px 16px; display:grid; gap:20px; grid-template-columns:minmax(0,1fr) 300px; align-items:start; }
-#board { width:min(100%,calc(100vh - 40px)); margin:0 auto; aspect-ratio:1; display:grid; grid-template-columns:repeat(8,1fr); border-radius:6px; overflow:hidden; container-type:inline-size; }
-.sq { position:relative; border:0; padding:0; background:var(--light); aspect-ratio:1; display:grid; place-items:center; touch-action:manipulation; }
-.sq.d { background:var(--dark); }
-.sq.can { cursor:pointer; }
-.sq.last { box-shadow:inset 0 0 0 100px rgba(233,185,73,.38); }
-.sq.sel { box-shadow:inset 0 0 0 100px rgba(233,185,73,.8); }
-.sq.danger { box-shadow:inset 0 0 0 100px rgba(224,96,76,.75); }
-.sq:focus-visible { outline-offset:-4px; outline-color:#1d1a2b; z-index:1; }
-.pc { font:10cqw/1 'DejaVu Sans','Segoe UI Symbol','Apple Symbols','Noto Sans Symbols 2',sans-serif; pointer-events:none; paint-order:stroke fill; -webkit-text-stroke:.55cqw #241d2e; }
-.pc.w { color:#fffaf0; } .pc.b { color:#40334f; -webkit-text-stroke-color:#120e18; }
-.mask { position:absolute; right:3%; top:3%; width:36%; height:36%; border-radius:50%; background:var(--gold); color:#231c08; display:grid; place-items:center; font:3.3cqw/1 'DejaVu Sans','Segoe UI Symbol','Apple Symbols',sans-serif; pointer-events:none; }
-.sq.to::after { content:''; position:absolute; width:26%; height:26%; border-radius:50%; background:rgba(29,26,43,.45); }
-.sq.to.full::after { width:88%; height:88%; background:none; border:.8cqw solid rgba(29,26,43,.5); }
-.co { position:absolute; left:4%; bottom:2%; font:600 max(9px,1.7cqw)/1 system-ui; color:#3a3047; pointer-events:none; }
-
-#side { display:grid; gap:16px; }
-.panel { background:var(--panel); border-radius:10px; padding:16px; display:grid; gap:12px; }
-#title { font-size:26px; }
-#detail,.dim { color:var(--dim); }
-#notice { color:var(--gold); } #notice.bad { color:#ff9a88; }
-.row { display:flex; flex-wrap:wrap; gap:8px; } .row .btn { flex:1; }
-#inviteUrl { width:100%; background:var(--bg); border:1px solid var(--line); border-radius:8px; padding:8px 10px; font-size:14px; }
-#log { margin:0; padding:0; list-style:none; max-height:260px; overflow:auto; font-size:14px; }
-#log li { padding:4px 0; border-top:1px solid var(--line); } #log li:first-child { border:0; }
-#log b { color:var(--gold); font-weight:600; }
-#promo { background:var(--panel); color:var(--ink); border:1px solid var(--line); border-radius:12px; padding:20px; }
-#promo::backdrop { background:rgba(0,0,0,.55); }
-#promo .row { margin-top:12px; }
-#toast { position:fixed; left:50%; bottom:20px; transform:translateX(-50%); background:var(--red); color:#1b0805; font-weight:600; padding:10px 16px; border-radius:8px; max-width:90vw; }
-@media (max-width:820px) { #game { grid-template-columns:minmax(0,1fr); padding:10px; } #board { width:min(100%,75vh); } }
+:root,:root[data-theme]{color-scheme:dark;--bg:#4d0c2c;--deep:#36071f;--ink:#fff1e6;--soft:#eebfc0;--light:#f8dccb;--dark:#bd5474;--teal:#2fd0be;--gold:#ffcf6b}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Figtree,system-ui,sans-serif;overflow-x:clip}
+h1,h2{font-family:Fraunces,Georgia,serif;line-height:1.05;margin:0}
+button{font:600 16px/1.2 Figtree,system-ui,sans-serif;color:inherit;cursor:pointer;min-height:44px;border-radius:12px;border:1.5px solid #ffffff4d;background:none;padding:8px 16px}
+button.go{background:var(--teal);border-color:var(--teal);color:#052a29}
+button:disabled{opacity:.4;cursor:default}
+:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+<style>
+.top{position:relative;background:var(--deep);padding:18px 16px 0;text-align:center;overflow:hidden}
+.top h1{font-size:clamp(32px,8vw,46px);position:relative}
+.top svg{display:block;width:min(270px,64vw);margin:4px auto -14px;position:relative}
+.top .swag{position:absolute;inset:0;height:100%;width:100%;margin:0}
+main{max-width:1060px;margin:auto;padding:0 12px 40px;display:grid;gap:18px;justify-items:center}
+@media(min-width:900px){main{grid-template-columns:minmax(0,580px) minmax(0,1fr);gap:36px;align-items:start}}
+.house{width:min(100%,580px);background:var(--deep);padding:10px;border-radius:0 0 18px 18px;box-shadow:0 10px 0 #26041580}
+.frame{position:relative;border:2px solid var(--gold);border-radius:6px;overflow:hidden}
+#board{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));aspect-ratio:1}
+#board button{all:unset;box-sizing:border-box;position:relative;aspect-ratio:1;background:var(--light);cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+#board button.d{background:var(--dark)}
+#board button:focus-visible{outline:3px solid var(--teal);outline-offset:-3px;z-index:2}
+#board .last::before,#board .sel::before,#board .chk::before{content:"";position:absolute;inset:0;background:#ffcf6b99}
+#board .sel::before{background:#2fd0bed0}
+#board .chk::before{background:radial-gradient(#ff2d2d 20%,#ff2d2d00 72%)}
+#board .to::after{content:"";position:absolute;inset:34%;border-radius:50%;background:#0b5d5a;box-shadow:0 0 0 2px #ffffff80}
+#board .to.cap::after{inset:4%;background:none;border:4px solid #0b5d5a}
+#board svg{position:absolute;inset:3%;width:94%;height:94%;overflow:visible}
+#board small{position:absolute;font:600 11px/1 Figtree,sans-serif;color:#6b1c39;opacity:.9}
+#board .d small{color:#fff1e6}
+#board .f{right:3px;bottom:3px}#board .r{left:3px;top:3px}
+#board .pop svg{animation:pop .5s}
+@keyframes pop{0%{transform:scale(.3) rotate(-20deg)}60%{transform:scale(1.15)}}
+.cover{position:absolute;inset:0;background:var(--deep);display:grid;place-content:center;justify-items:center;gap:14px;text-align:center;padding:20px;z-index:3}
+.cover h2{font-size:28px}.cover p{margin:0;max-width:30ch}
+.cover svg{width:120px}
+.took{display:flex;align-items:center;height:26px;font-size:14px;color:var(--soft);gap:6px}
+.took svg{width:22px;height:22px;margin-right:-9px}
+.took b{margin-left:12px;color:var(--ink)}
+.took{height:auto;min-height:26px;padding:5px 0}#tTop{padding-top:0}
+.took time{margin-left:auto;font:700 24px/1 Figtree,sans-serif;font-variant-numeric:tabular-nums;padding:6px 10px;border-radius:8px;background:#ffffff1f;color:var(--ink)}
+.took time.run{background:var(--ink);color:var(--deep)}.took time.low{background:#ff4b4b;color:#2a0010}
+.cover form{display:flex;gap:8px;justify-content:center}.cover input{font:600 16px/1.2 Figtree,system-ui,sans-serif;width:9.5em;min-height:44px;border-radius:12px;border:1.5px solid #ffffff4d;background:#ffffff14;color:var(--ink);padding:8px 12px;text-transform:uppercase}
+.cover input::placeholder{text-transform:none;color:var(--soft)}.cover .col{display:grid;gap:10px;width:min(280px,72vw)}
+#net{margin:8px 0 0;color:var(--gold);font-weight:600}#net:empty{display:none}
+#toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--deep);font-weight:600;padding:12px 18px;border-radius:12px;width:max-content;max-width:90vw;z-index:9}
 </style>
-</head>
-<body>
-<main id="home">
-  <h1>Masquerade Chess</h1>
-  <p>Secretly swap two of your pieces before the first move. Your opponent sees a normal board and has to work out what is lying to them.</p>
-  <button class="btn main" id="create">Create a game</button>
-  <form id="joinForm">
-    <input id="codeIn" aria-label="Game code" placeholder="Game code" maxlength="5" autocomplete="off" required>
-    <button class="btn">Join</button>
-  </form>
+<header class="top">
+<svg class="swag" viewBox="0 0 400 160" preserveAspectRatio="none" aria-hidden="true"><path d="M0 0H92C84 60 50 100 0 128z" fill="#8c1a48"/><path d="M0 0H62C56 46 34 76 0 98z" fill="#a92a5a"/><path d="M0 0H30C26 32 14 50 0 62z" fill="#c74470"/><path d="M400 0H308C316 60 350 100 400 128z" fill="#741239"/><path d="M400 0H338C344 46 366 76 400 98z" fill="#8c1a48"/><path d="M400 0H370C374 32 386 50 400 62z" fill="#a92a5a"/></svg>
+<h1>Masquerade chess</h1>
+<svg viewBox="0 0 270 104" aria-hidden="true">
+<path d="M196 48C214 20 232 8 250 4 248 24 236 44 212 60z" fill="#ff7d9c"/><path d="M196 48C208 24 212 10 210 0 196 10 186 26 184 48z" fill="#ffcf6b"/><path d="M212 58C232 46 250 42 266 46 256 62 238 70 214 70z" fill="#c9365f"/>
+<path d="M24 44C62 22 108 30 135 50 162 30 208 22 246 44 250 84 214 108 172 94 154 88 146 76 135 76S116 88 98 94C56 108 20 84 24 44z" fill="#2fd0be"/>
+<path d="M24 44C62 22 108 30 135 50V76C124 76 116 88 98 94 56 108 20 84 24 44z" fill="#5fe6d3" opacity=".55"/>
+<path d="M50 62C68 48 96 52 110 68 94 82 62 82 50 62zM220 62C202 48 174 52 160 68 176 82 208 82 220 62z" fill="#36071f" stroke="#ffcf6b" stroke-width="4"/>
+<circle cx="135" cy="48" r="7" fill="#ffcf6b"/><circle cx="133" cy="46" r="2.5" fill="#fff6dd"/></svg>
+</header>
+<main>
+<div class="house">
+<div class="took" id="tTop"></div>
+<div class="frame"><div id="board" role="group" aria-label="Chess board"></div>
+<div class="cover" id="cover" hidden><h2 id="cT"></h2><p id="cP"></p><div id="cB"></div></div></div>
+<div class="took" id="tBot"></div>
+</div>
+<style>
+.side{width:min(100%,580px);display:grid;gap:18px;padding-top:4px}
+@media(min-width:900px){.side{padding-top:28px}}
+#say{font-size:26px}
+#more{margin:6px 0 0;color:var(--soft)}
+.row{display:flex;flex-wrap:wrap;gap:10px}.row button{flex:1 1 auto}
+#log{max-height:150px;overflow-y:auto;display:grid;grid-template-columns:2.4em 1fr 1fr;gap:2px 8px;font-variant-numeric:tabular-nums;background:var(--deep);padding:12px 16px;border-radius:12px}
+#log i{font-style:normal;color:var(--soft)}
+fieldset{border:0;margin:0;padding:0}legend{padding:0 0 6px;color:var(--soft);font-size:14px}
+.seg{display:flex;border:1.5px solid #ffffff4d;border-radius:12px;overflow:hidden}
+.seg small{display:block;font-weight:400;font-size:13px}.seg button{flex:1;border:0;border-radius:0;padding:8px 6px}.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.set{display:grid;gap:14px;background:var(--deep);padding:16px;border-radius:14px}
+.rules{padding:0;margin:0;list-style:none;display:grid;gap:8px}
+.rules b{color:var(--gold)}
+</style>
+<section class="side">
+<div aria-live="polite"><h2 id="say"></h2><p id="more"></p><p id="net"></p></div>
+<div class="row" id="acts"></div>
+<div id="log" hidden></div>
+<div class="set"><h2 style="font-size:20px">New game</h2>
+<fieldset><legend>Clock for each player</legend><div class="seg" id="tc"></div></fieldset>
+<fieldset><legend>Play against</legend><div class="seg" id="mode"></div></fieldset>
+<fieldset id="lv"><legend>Computer level</legend><div class="seg" id="level"></div></fieldset>
+<fieldset id="sd"><legend>You play</legend><div class="seg" id="me"></div></fieldset>
+<button class="go" id="new"></button></div>
+<div><h2 style="font-size:20px;margin-bottom:10px">How it works</h2><ul class="rules">
+<li><b>Swap in secret.</b> Before the first move, each player trades the places of two of their own pieces. Any two different kinds, even the king or a pawn. You can also skip it.</li>
+<li><b>Stay in disguise.</b> You aren't told what your opponent swapped. Their two pieces look like the ones that normally stand there, but move as what they really are.</li>
+<li><b>Keep the disguise.</b> A swapped piece keeps its false look even after it moves. Watch for a rook that jumps like a knight!</li>
+<li><b>Mask off.</b> When a disguised piece is captured, or the game ends, that player's two swapped pieces are revealed and wear masks.</li>
+<li><b>On the clock.</b> In bullet, blitz and rapid, you lose if your time runs out. Clocks start after the first move, and there's no undo.</li>
+<li><b>Playing online?</b> Send your friend the link. Clocks keep running even if someone closes the page.</li>
+<li><b>Sharing one phone?</b> You see your own swap on your turn, and pass the phone between turns until the masks are off.</li>
+<li><b>Then it's normal chess.</b> White goes first, unless Black's king starts in check. Then Black does.</li>
+<li><b>Castling</b> works only if that king and rook weren't swapped.</li>
+<li><b>A pawn on the back row</b> can step up one square. From the second row it can move two, as usual.</li></ul></div>
+</section>
 </main>
-
-<main id="game" hidden>
-  <div id="board" role="group" aria-label="Chess board"></div>
-  <aside id="side">
-    <section class="panel">
-      <div aria-live="polite">
-        <h2 id="title"></h2>
-        <p id="detail"></p>
-        <p id="notice"></p>
-      </div>
-      <div class="row" id="buttons"></div>
-    </section>
-    <section class="panel" id="invite">
-      <p>Send this link to your opponent. Game code: <strong id="code"></strong></p>
-      <input id="inviteUrl" readonly aria-label="Invite link">
-      <button class="btn" id="copy">Copy link</button>
-    </section>
-    <section class="panel" id="logPanel"><ol id="log"></ol></section>
-    <details class="panel"><summary>How it works</summary>
-      <p class="dim">Pieces always move as what they really are. A disguise drops when the piece makes a move its fake self could not, or when it is captured.</p>
-      <p class="dim">Capture the real king to win. There is no checkmate, and you are only warned about threats you can see. A disguised attacker gives no warning.</p>
-    </details>
-  </aside>
-</main>
-<dialog id="promo"><strong>Promote to</strong><div class="row"></div></dialog>
 <div id="toast" role="alert" hidden></div>
+<script type="module">
+import{HOME,VAL,setup,legal,pseudo,make,inCheck,key,think,canSwap,cpuSwap,name,who,replay,sight}from"./engine.js";
 
-<script>
-const $ = id => document.getElementById(id);
-const GLYPH = { k:'♚', q:'♛', r:'♜', b:'♝', n:'♞', p:'♟' };
-const NAME = { k:'king', q:'queen', r:'rook', b:'bishop', n:'knight', p:'pawn' };
-const sqName = s => 'abcdefgh'[s & 7] + ((s >> 3) + 1);
-const glyph = t => GLYPH[t] + '\uFE0E';
-let me = null, st = null, source = null, sel = null, picks = [], armed = false, offline = false, toastTimer;
+// Pieces
+const BODY=[,'<circle cx="22.5" cy="15.500" r="7"/><path d="M18 21h9c0 5 2 9 5 13H13c3-4 5-8 5-13z"/>',
+'<path d="M13 34c0-9 8-10 8-16-3 1-5 5-8 5-2 0-4-2-4-4 2-5 6-8 9-11V3l5 4c10 1 14 14 10 27z"/>',
+'<circle cx="22.500" cy="5" r="2.600"/><path d="M22.500 7c8 6 9 12 5 17 0 4 2 7 4 10h-18c2-3 4-6 4-10-4-5-3-11 5-17z"/>',
+'<path d="M11 7h6v4h3V7h5v4h3V7h6v10l-4 3c0 6 1 10 3 14H12c2-4 3-8 3-14l-4-3z"/>',
+'<path d="M8 11l7 8 2.500-12 5 11 5-11L30 19l7-8-5 16 1 7H12l1-7z"/><circle cx="8" cy="10" r="2.300"/><circle cx="17.500" cy="6" r="2.300"/><circle cx="27.500" cy="6" r="2.300"/><circle cx="37" cy="10" r="2.300"/>',
+'<path d="M21 2h3v3.500h3.500v3H24V13h-3V8.500h-3.500v-3H21z"/><path d="M22.500 14c11-7 18 3 9 12l1 8h-20l1-8c-9-9-2-19 9-12z"/>'];
+const AT=[,[22.5,15.5,1.05],[21,14,1],[22.5,18,1.05],[22.5,19,1.15],[22.5,24,1.2],[22.5,21,1.3]],NAMES=["","pawn","knight","bishop","rook","queen","king"];
+const MASK='<path d="M8-3C10-9 14-12 18-13 18-8 15-3 10 0z" fill="#ffcf6b"/><path d="M-11-3C-7-6-3-4.500 0-2 3-4.500 7-6 11-3 12 4 6 6.500 2 2.500 1 1.700-1 1.700-2 2.500-6 6.500-12 4-11-3z" fill="#12b5a6"/><path d="M-8-.5c2-2 4-1.500 5.500 0-2 2-4 2-5.500 0zM8-.5c-2-2-4-1.500-5.500 0 2 2 4 2 5.500 0z" fill="#fff" stroke="none"/>';
+const draw=(p,mask)=>{const k=Math.abs(p),[x,y,s]=AT[k],w=p>0;
+  return `<svg viewBox="0 0 45 45" aria-hidden="true"><g fill="${w?"#fffaf2":"#3a1136"}" stroke="${w?"#4a1230":"#ffe3d6"}" stroke-width="1.500" stroke-linejoin="round">${BODY[k]}<path d="M10 34h25l2 6H8z"/></g>${mask?`<g transform="translate(${x} ${y})scale(${s})" stroke="#06332f" stroke-width="1" stroke-linejoin="round">${MASK}</g>`:""}</svg>`};
 
-function toast(text) {
-  $('toast').textContent = text; $('toast').hidden = false;
-  clearTimeout(toastTimer); toastTimer = setTimeout(() => $('toast').hidden = true, 4000);
-}
-async function api(name, body = {}) {
-  try {
-    const r = await fetch('/api/' + name, { method:'POST', body:JSON.stringify({ ...me, ...body }) });
-    const data = await r.json();
-    if (!r.ok) throw new Error(data.error);
-    return data;
-  } catch (e) {
-    toast(e instanceof TypeError ? 'Could not reach the server. Try again.' : e.message);
-  }
-}
-function enter(seat) {
-  if (!seat) return;
-  me = seat;
-  sessionStorage.setItem('seat', JSON.stringify(me)); // per tab, so two tabs can be two players
-  history.replaceState(null, '', '/?room=' + me.room);
-  connect();
-}
-function connect() {
-  source?.close();
-  source = new EventSource(`/api/events?room=${me.room}&token=${me.token}`);
-  source.onmessage = e => {
-    const next = JSON.parse(e.data);
-    if (!st || next.log.length !== st.log.length || next.phase !== st.phase) { sel = null; armed = false; }
-    if (!st || next.phase !== 'setup' || st.phase !== 'setup') picks = [];
-    st = next; offline = false; render();
-  };
-  source.onerror = () => {
-    if (st) { offline = true; render(); }
-    // The browser retries by itself unless the stream is CLOSED, which also happens
-    // on page unload and proxy errors. Only the server can say the game is gone.
-    if (source.readyState === EventSource.CLOSED) setTimeout(recheck, 1500);
-  };
-}
-async function recheck() {
-  let gone = false;
-  try { gone = (await fetch('/api/check', { method:'POST', body:JSON.stringify(me) })).status === 400; } catch {}
-  if (!gone) return connect();
-  sessionStorage.removeItem('seat'); me = st = null;
-  $('game').hidden = true; $('home').hidden = false;
-  history.replaceState(null, '', '/'); toast('That game is no longer available.');
-}
+// The game
+const $=i=>document.getElementById(i),KEY="masquerade-chess-1";
+const fresh=(o={})=>({mode:"cpu",level:"medium",me:1,tc:0,...o,clock:[(o.tc||0)*6e4,(o.tc||0)*6e4],flag:0,phase:"swap",turn:0,sw:null,sb:null,moves:[]});
+let g,opt,sel=-1,promo=null,flipped=false,pop=false,job=0,warn=false,cur; // cur: the position worked out from g
+let ui=null,seat=null,src=null,armed=false,lost=false; // ui: which cover is up. seat: this tab's place in an online game
+const side=()=>g.mode==="two"?(g.turn?-1:1):g.me; // who swaps now
+const mine=()=>side()>0?g.sw:g.sb;
+const work=()=>{const play=g.phase==="play";
+  if(play&&g.mode==="net"){const v=g.v; // the server only sends what this player may know
+    cur={...v,S:{b:Int8Array.from(v.view),t:v.t,c:0,e:-1,h:0},mk:new Set(v.mk),hid:{[g.me]:v.mine,[-g.me]:null}};return}
+  const R=replay({...g,play,sw:play||side()>0?g.sw:null,sb:play||side()<0?g.sb:null});
+  cur={...R,...sight(R,g.mode==="two"?R.S.t:g.me)}};
+// Clocks: g.clock is [White, Black] in ms. They run from the first move on, and stop at the cover and while the page is hidden
+let since=0;
+const ix=t=>t>0?0:1,runs=()=>g.tc&&g.phase==="play"&&!cur.end&&g.moves.length>0&&(g.mode==="net"||!document.hidden&&(promo||$("cover").hidden));
+const spend=()=>{const n=performance.now(),d=since?n-since:0;since=n;if(!runs())return false;const i=ix(cur.S.t);g.clock[i]=Math.max(0,g.clock[i]-d);if(g.clock[i]||g.mode==="net")return false;g.flag=cur.S.t;return true};
+const face=ms=>{if(ms<1e4)return(Math.floor(ms/100)/10).toFixed(1);const s=Math.ceil(ms/1000);return Math.floor(s/60)+":"+String(s%60).padStart(2,"0")};
+const paint=()=>{if(!g?.tc)return;for(const t of[1,-1]){const e=$("ck"+ix(t));if(!e)continue;const ms=g.clock[ix(t)];e.textContent=face(ms);e.className=(!cur.end&&g.phase==="play"&&t===cur.S.t?"run ":"")+(ms<Math.min(2e4,g.tc*1e4)?"low":"")}};
+const save=()=>{if(g.mode!=="net")try{localStorage.setItem(KEY,JSON.stringify(g))}catch{}};
+const bottom=()=>{const b=g.phase==="play"?(g.mode==="two"?1:g.me):side();return flipped?-b:b};
+const said=s=>s?`${NAMES[Math.abs(HOME[s[0]])]} on ${name(s[0])} and ${NAMES[Math.abs(HOME[s[1]])]} on ${name(s[1])}`:"";
+const btn=(id,t,c="",off)=>`<button id="${id}" class="${c}"${off?" disabled":""}>${t}</button>`;
+const show=()=>{
+  work();const {S,mk,end:E,log,took,first,off,view,hid,eye,chk,ck}=cur,solo=g.mode!=="two",net=g.mode==="net",foe=net?"Your opponent":"The computer",play=g.phase==="play",bot=bottom(),last=g.moves.at(-1),my=play&&!E&&(g.mode==="two"||S.t===g.me);
+  const to=play&&sel>=0?cur.legal.filter(m=>(m&63)===sel).map(m=>m>>6&63):[],focus=document.activeElement?.dataset?.s;
+  $("board").innerHTML=Array.from({length:64},(_,i)=>{const s=bot>0?i:63-i,p=view[s],r=s>>3,f=s&7,c=[(r+f)&1?"d":"",s===sel?"sel":"",last!==undefined&&(s===(last&63)||s===(last>>6&63))?"last":"",to.includes(s)?"to"+(p?" cap":""):"",s===ck?"chk":"",mk.has(s)&&(pop||off.some(t=>S.b[s]*t>0&&!(solo&&t===g.me)))?"pop":""].join(" ");
+    return `<button data-s="${s}" class="${c}" aria-label="${name(s)}${p?", "+who(p).toLowerCase()+" "+NAMES[Math.abs(p)]+(mk.has(s)?", masked":""):", empty"}${to.includes(s)?", can move here":""}">${i%8===0?`<small class="r">${8-r}</small>`:""}${i>55?`<small class="f">${"abcdefgh"[f]}</small>`:""}${p?draw(p,mk.has(s)):""}</button>`}).join("");
+  if(focus!==undefined)$("board").querySelector(`[data-s="${focus}"]`)?.focus();
+  const sum=t=>took[t].reduce((a,p)=>a+VAL[Math.abs(p)],0),gain=t=>[...view].reduce((a,p)=>a+Math.sign(p)*[0,1,3,3,5,9,0][Math.abs(p)],0)*t;
+  for(const [id,t] of[["tTop",-bot],["tBot",bot]])$(id).innerHTML=(solo?(t===g.me?"You":net?"Opponent":"Computer"):who(t))+" "+took[t].sort((a,b)=>Math.abs(b)-Math.abs(a)).map(p=>draw(p)).join("")+(play&&gain(t)>0?`<b>+${gain(t)}</b>`:"")+(g.tc?`<time id="ck${ix(t)}"></time>`:"");
+  let say,more="",acts="";const c=$("cover");c.hidden=true;
+  if(g.phase==="swap"&&g.locked){say="Locked in";more=g.there==="none"?"The game starts when your friend joins and locks in.":"Waiting for your opponent to lock in."}
+  else if(g.phase==="swap"){const s=mine();say=(g.mode==="two"?who(side())+", swap":"Swap")+" two of your pieces";
+    more=s?`Swapped: ${said(s)}. Tap Clear to pick again.`:sel>=0?`Now tap the piece to trade places with your ${NAMES[Math.abs(HOME[sel])]}.`:g.mode==="cpu"?"Tap one piece, then another. The computer is making its own secret swap.":net?`You play ${who(g.me)}. Tap one piece, then another. Your opponent won't know what you swapped.`:"Tap one piece, then another. Your opponent won't see it until both are ready.";
+    acts=btn("lock",s||sel>=0?"Lock in swap":"Play without a swap",s?"go":"",!s&&sel>=0)+(s||sel>=0?btn("clear","Clear"):"")}
+  else if(g.phase==="pass"){say="Pass the phone to Black";more="White's swap is locked in and hidden.";c.hidden=false;$("cT").textContent="Pass the phone to Black";$("cP").textContent="White's swap stays secret until Black has swapped too.";$("cB").innerHTML=btn("ready","I'm Black","go")}
+  else{if(E){say=E.win?(solo?(E.win===g.me?"You win!":foe+" wins"):who(E.win)+" wins!"):"It's a draw";more=E.why+"."}
+    else{say=solo?(my?"Your move":net?"Opponent's move":"Computer is thinking…"):who(S.t)+" to move";more=!chk?"":cur.sly?"Check, from a piece in disguise! ":"Check! ";if(!g.moves.length)more+=(first<0?"Black's king starts in check, so Black goes first. ":"")+"The other side's swap is hidden. Any of their pieces could be in disguise!"+(hid[eye]?` You swapped the ${said(eye>0?g.sw:g.sb)}.`:"")}
+    const told=off.filter(t=>!(solo&&t===g.me)).map(t=>`${solo?foe:who(t)} had swapped the ${said(t>0?g.sw:g.sb)}.`).join(" ");
+    if(told)more+=(more?" ":"")+(E?"":"Mask off! ")+told;if(sel>=0&&!to.length)more=`Your ${NAMES[Math.abs(S.b[sel])]} on ${name(sel)} has no moves right now. ${chk?"You have to get out of check.":"It's blocked or protecting your king."}`;if(warn)more="You can't move there. It would leave your king in check."
+    acts=net?(E?btn("rematch",g.again.me?"Rematch requested":"Rematch","go",g.again.me):g.draw===-g.me?btn("draw","Accept draw","go"):btn("draw",g.draw?"Draw offered":"Offer draw","",!!g.draw))+(E?"":btn("resign",armed?"Tap again to resign":"Resign"))+btn("flip","Flip board"):(g.tc?"":btn("undo","Undo","",!g.moves.some((_,i)=>g.mode==="two"||(i%2?-first:first)===g.me)||(!my&&!E)))+btn("flip","Flip board")+(E?btn("rematch","Rematch","go"):"")}
+  if(g.mode==="two"&&play&&!E&&(hid[1]||hid[-1])&&g.ok!==g.moves.length){c.hidden=false;say=more="";say="Pass the phone to "+who(S.t);$("cT").textContent=say;$("cP").textContent="Swaps are still secret, so each player looks at the board alone.";$("cB").innerHTML=btn("mine","I'm "+who(S.t),"go")}
+  if(promo){c.hidden=false;$("cT").textContent="Promote your pawn";$("cP").textContent="";$("cB").innerHTML=`<div class="row">${[5,4,3,2].map(q=>`<button data-q="${q}" aria-label="${NAMES[q]}" style="padding:4px"><span style="display:block;width:52px">${draw(q*S.t)}</span></button>`).join("")}</div>`}
+  if(ui){c.hidden=false;const [T,P,B]=covers[ui]();$("cT").textContent=T;$("cP").textContent=P;$("cB").innerHTML=B;acts="";if(ui!=="invite")say=more=""}
+  else if(net&&g.phase==="swap"&&g.there==="none")acts+=btn("invite","Invite link");
+  $("net").textContent=!net?"":lost?"Connection lost. Reconnecting…":g.there==="away"?"Your opponent is disconnected.":g.phase==="swap"?(g.theirs&&!g.locked?"Your opponent is locked in.":""):E&&g.again.them?"Your opponent wants a rematch!":!E&&g.draw===-g.me?"Your opponent offers a draw.":"";
+  $("new").textContent=opt.mode==="net"?"Create invite link":"Start new game";
+  pop=warn=false;$("say").textContent=say;$("more").textContent=more;$("acts").innerHTML=acts;
+  const L=$("log");L.hidden=!log.length;const l=first<0?["…",...log]:log;L.innerHTML=l.map((m,i)=>(i%2?"":`<i>${i/2+1}.</i>`)+`<span>${m}</span>`).join("");L.scrollTop=1e5;
+  for(const [id,l] of[["tc",[[0,"None<small>no limit</small>"],[1,"Bullet<small>1 min</small>"],[3,"Blitz<small>3 min</small>"],[10,"Rapid<small>10 min</small>"]]],["mode",[["net","Friend online"],["cpu","Computer"],["two","Same phone"]]],["level",[["easy","Easy"],["medium","Medium"],["hard","Hard"]]],["me",[[1,"White"],[-1,"Black"]]]])$(id).innerHTML=l.map(([v,t])=>`<button id="${id}${v}" data-k="${id}" data-v="${v}" aria-pressed="${opt[id]===v}">${t}</button>`).join("");
+  $("lv").hidden=opt.mode!=="cpu";$("sd").hidden=opt.mode==="two";paint();save();
+  if(g.mode==="cpu"&&play&&!E&&!my&&!job&&!ui)job=setTimeout(()=>{const m=guess();job=0;if(!spend())g.moves.push(m);show()},g.tc?250:500)};
+// The computer doesn't peek. It replays the game under every swap you could have made and drops those that
+// something visible rules out. The real game T is used only for what anyone at the board can see.
+const beliefs=()=>{
+  const me=g.me,its=me>0?g.sb:g.sw,yours=me>0?g.sw:g.sb,T=setup(g.sw,g.sb),hid=yours&&[...yours],pairs=[null];
+  for(let a=0;a<64;a++)for(let z=a+1;z<64;z++)if(HOME[a]*me>0&&canSwap(a,z))pairs.push([a,z]);
+  // same turn, same squares taken, same king in check, and nobody has left a king in check
+  const fits=({S})=>S.t===T.t&&S.b.every((p,s)=>!p===!T.b[s])&&!inCheck(S,-S.t)&&inCheck(S)===inCheck(T);
+  let L=pairs.map(p=>({S:me>0?setup(p,its):setup(its,p),at:p&&[...p],pair:p,seen:{}})).filter(fits);
+  const note=()=>{for(const h of L){const k=key(h.S);h.seen[k]=(h.seen[k]||0)+1}};note();
+  for(const m of g.moves){const a=m&63,z=m>>6&63,yourMove=T.t===me,i=yourMove&&hid?hid.indexOf(a):-1,
+      shown=yourMove&&i<0?m>>12:0, // a pawn seen to promote; a disguised one keeps its look
+      row=z>>3===(me>0?0:7),u=make(T,m),gone=u.ep>=0?u.ep:u.x?z:-1,next=[];
+    if(i>=0)hid[i]=z;
+    for(const h of L){
+      if(!yourMove){if(h.at?.includes(gone))continue;make(h.S,m);next.push(h);continue} // no mask came off, so that piece wasn't swapped
+      const n=h.at?h.at.indexOf(a):-1,up=h.S.b[a]===me&&row;
+      if(!pseudo(h.S).some(x=>(x&4095)===(m&4095))||(n<0?up!==shown>0:shown>0))continue;
+      const kinds=!up?[0]:n<0?[shown]:[5,4,3,2]; // a disguised pawn could have become any of these
+      for(const q of kinds){const c={S:{...h.S,b:Int8Array.from(h.S.b)},at:h.at&&[...h.at],pair:h.pair,seen:{...h.seen}};if(n>=0)c.at[n]=z;make(c.S,a|z<<6|q<<12);next.push(c)}}
+    L=next.filter(fits);note()}
+  // no swap first, then an order that is mixed up by the computer's own swap and never by yours
+  const mix=p=>p?1+(p[0]*37+p[1]*101+(its?its[0]*13+its[1]*7:0))%97:0;
+  return L.sort((x,y)=>mix(x.pair)-mix(y.pair))};
+const guess=()=>{const limit=g.tc?g.clock[ix(-g.me)]/30:1e9;const S=cur.S;if(!cur.hid[g.me])return think(S,g.level,cur.seen,undefined,limit);
+  const ok=legal(S);for(const h of beliefs()){const both=legal(h.S).filter(m=>ok.includes(m));if(both.length)return think(h.S,g.level,h.seen,both,limit)}
+  return ok[Math.floor(Math.random()*ok.length)]};
+const stop=()=>{clearTimeout(job);job=0;sel=-1;promo=null};
+const begin=()=>{g.phase="play";sel=-1;flipped=false;show()};
+const move=m=>{if(g.mode==="net"){sel=-1;promo=null;show();return api("move",{m})}const late=spend();sel=-1;promo=null;if(late)return show();g.moves.push(m);show()};
+$("board").addEventListener("click",e=>{const b=e.target.closest("[data-s]");if(!b)return;const s=+b.dataset.s;
+  if(g.phase==="swap"){const t=side();if(mine()||g.locked)return;
+    if(HOME[s]*t<=0)return;if(sel>=0&&canSwap(sel,s)){if(t>0)g.sw=[sel,s];else g.sb=[sel,s];sel=-1;pop=true}else sel=sel===s?-1:s;return show()}
+  if(g.phase!=="play"||cur.end||promo||(g.mode!=="two"&&cur.S.t!==g.me))return;
+  const l=sel>=0?cur.legal.filter(m=>(m&63)===sel&&(m>>6&63)===s):[];
+  if(l.length>1){promo=l;show()}else if(l.length)move(l[0]);else if(sel>=0&&pseudo(cur.S).some(m=>(m&63)===sel&&(m>>6&63)===s)){warn=true;show()}else{sel=cur.S.b[s]*cur.S.t>0&&s!==sel?s:-1;show()}});
+document.addEventListener("click",e=>{const b=e.target.closest("button");if(!b||b.dataset.s)return;
+  if(b.dataset.q)return move(promo.find(m=>m>>12===+b.dataset.q));
+  if(b.dataset.k){const v=b.dataset.v;opt[b.dataset.k]=b.dataset.k==="me"||b.dataset.k==="tc"?+v:v;show();$(b.id)?.focus();return}
+  switch(b.id){
+    case"lock":sel=-1;if(g.mode==="net")return api("setup",{swap:mine()});if(g.mode==="cpu"){const t=-g.me,s=cpuSwap(t,g.level);if(t>0)g.sw=s;else g.sb=s;begin()}else if(!g.turn){g.phase="pass";show()}else begin();break;
+    case"clear":sel=-1;if(side()>0)g.sw=null;else g.sb=null;show();break;
+    case"ready":g.phase="swap";g.turn=1;show();break;
+    case"mine":since=0;g.ok=g.moves.length;show();break;
+    case"undo":stop();do g.moves.pop();while(g.mode==="cpu"&&g.moves.length&&(g.moves.length%2?-cur.first:cur.first)!==g.me);show();break;
+    case"flip":flipped=!flipped;show();break;
+    case"rematch":if(g.mode==="net")return api("rematch");stop();g=fresh({mode:g.mode,level:g.level,me:g.me,tc:g.tc});show();scrollTo(0,0);break;
+    case"draw":return api("draw");
+    case"resign":if(armed)api("resign");armed=!armed;show();break;
+    case"invite":ui="invite";show();break;
+    case"copy":copy();break;
+    case"share":navigator.share({title:"Masquerade chess",text:"Play Masquerade chess with me!",url:link()}).catch(()=>{});break;
+    case"hideInvite":ui=null;show();break;
+    case"join":join(b.dataset.code);break;
+    case"create":create();break;
+    case"solo":ui=null;if(g.mode==="net"||(!g.moves.length&&g.mode!=="cpu"))g=fresh({...opt,mode:"cpu"});opt.mode=g.mode;history.replaceState(null,"","/");show();break;
+    case"new":if(!leave())return;if(opt.mode==="net")return create();ui=null;stop();g=fresh(opt);flipped=false;show();scrollTo({top:0,behavior:"smooth"})}});
 
-// Free hosts sleep when no requests arrive, which would wipe a game during a long think.
-setInterval(() => { if (me) fetch('/api/check', { method:'POST', body:JSON.stringify(me) }).catch(() => {}); }, 4 * 60 * 1000);
+// Playing online. The server keeps the real game and sends each player their own view of it
+const link=()=>location.origin+"/?room="+seat.room;
+const covers={
+  home:()=>["Play a friend online","",`<div class="col">${btn("create","Create invite link","go")}${btn("solo",g.moves.length?"Continue my last game":"Play the computer")}<form id="codeForm"><input id="code" aria-label="Game code" placeholder="Game code" maxlength="5" autocomplete="off" required><button>Join</button></form></div>`],
+  invite:()=>["Invite your friend",`Send them this link. The game code is ${seat.room}.`,`<div class="col">${navigator.share?btn("share","Share link","go"):""}${btn("copy","Copy link",navigator.share?"":"go")}${btn("hideInvite",g.locked?"Back to the board":"Pick my swap")}</div>`],
+  join:()=>["You're invited!","A friend wants to play Masquerade chess with you.",`<div class="col"><button id="join" class="go" data-code="${asked}">Join game</button>${btn("solo","Play the computer instead")}</div>`]};
+let toastJob=0;const toast=t=>{$("toast").textContent=t;$("toast").hidden=false;clearTimeout(toastJob);toastJob=setTimeout(()=>$("toast").hidden=true,4000)};
+const api=async(path,body={})=>{try{const r=await fetch("/api/"+path,{method:"POST",body:JSON.stringify({...seat,...body})}),d=await r.json();if(!r.ok)throw new Error(d.error);return d}
+  catch(e){toast(e instanceof TypeError||e instanceof SyntaxError?"Could not reach the server. Try again.":e.message)}};
+const copy=async()=>{try{await navigator.clipboard.writeText(link());toast("Link copied. Now send it to your friend.")}catch{prompt("Copy this link:",link())}};
+const enter=(d,cover)=>{if(!d)return;stop();seat=d;ui=cover;try{sessionStorage.setItem("seat",JSON.stringify(d))}catch{} // per tab, so two tabs can be two players
+  history.replaceState(null,"","/?room="+d.room);connect()};
+const create=async()=>enter(await api("create",{me:opt.me,tc:opt.tc}),"invite");
+const join=async room=>enter(await api("join",{room}),null);
+const forget=()=>{src?.close();src=seat=null;lost=armed=false;try{sessionStorage.removeItem("seat")}catch{}history.replaceState(null,"","/")};
+const leave=()=>{if(g.mode!=="net"||!seat)return true;const on=g.phase==="play"&&!cur.end;
+  if((on||g.there!=="none")&&!cur.end&&!confirm(on?"Leave this game? You will resign.":"Leave this game?"))return false;if(on)api("resign");forget();return true};
+const connect=()=>{src?.close();src=new EventSource(`/api/events?room=${seat.room}&token=${seat.token}`);src.onmessage=e=>take(JSON.parse(e.data));
+  src.onerror=()=>{lost=true;if(g.mode==="net")show();
+    // The browser retries by itself unless the stream is CLOSED, which also happens on page unload and proxy errors
+    if(src?.readyState===EventSource.CLOSED)setTimeout(recheck,1500)}};
+const recheck=async()=>{if(!seat)return;let gone=false;try{gone=(await fetch("/api/check",{method:"POST",body:JSON.stringify(seat)})).status===400}catch{}
+  if(!gone)return connect();forget();start();toast("That game is no longer available.")};
+const take=d=>{const old=g.mode==="net"&&g.id===d.id?g:null,v=d.v,moved=!old||old.phase!==d.phase||old.moves.length!==(v?.n||0);
+  if(moved){stop();armed=false;flipped=old?flipped:false}
+  if(d.there!=="none"&&ui==="invite")ui=null;
+  g={...fresh({mode:"net",me:d.me,tc:d.tc}),id:d.id,phase:d.phase,clock:d.clock,locked:d.locked,theirs:d.theirs,there:d.there,draw:d.draw,again:d.again,v,
+    sw:d.sw,sb:d.sb,moves:v?Array(v.n).fill(v.last):[]};
+  if(old&&d.phase==="swap"&&!d.locked){g.sw=old.sw;g.sb=old.sb} // keep a swap that isn't locked in yet
+  if(v&&moved&&(v.off.length||!v.n))pop=true;
+  opt={...opt,mode:"net",tc:d.tc};lost=false;since=performance.now();show()};
+document.addEventListener("submit",e=>{e.preventDefault();if(e.target.id==="codeForm")join($("code").value.trim())});
+// Free hosts sleep when no requests arrive, which would wipe a game during a long think
+setInterval(()=>{if(seat)fetch("/api/check",{method:"POST",body:JSON.stringify(seat)}).catch(()=>{})},24e4);
 
-const cells = Array.from({ length:64 }, () => {
-  const b = document.createElement('button');
-  b.onclick = () => tap(+b.dataset.s);
-  $('board').append(b);
-  return b;
-});
-
-function tap(s) {
-  if (!st) return;
-  const mine = st.board[s]?.c === st.color;
-  if (st.phase === 'setup') {
-    if (st.ready[st.color] || !mine) return;
-    if (picks.includes(s)) picks = picks.filter(x => x !== s);
-    else if (picks.length === 1 && st.board[picks[0]].t === st.board[s].t) return toast('Pick two different kinds of piece.');
-    else picks = picks.length === 2 ? [s] : [...picks, s];
-    return render();
-  }
-  if (sel !== null && st.moves[sel]?.includes(s)) return go(sel, s);
-  sel = mine && st.moves[s] && sel !== s ? s : null;
-  render();
-}
-function go(from, to) {
-  const last = st.color === 'w' ? 7 : 0;
-  if (st.board[from].t !== 'p' || (to >> 3) !== last) return api('move', { from, to });
-  const row = $('promo').querySelector('.row');
-  row.replaceChildren(...['q','r','b','n'].map(t => button(NAME[t], () => { $('promo').close(); api('move', { from, to, promo:t }); })));
-  $('promo').showModal();
-}
-function button(label, fn, cls = '', disabled = false) {
-  const b = document.createElement('button');
-  b.className = 'btn ' + cls; b.textContent = label; b.onclick = fn; b.disabled = disabled;
-  return b;
-}
-const span = (cls, text) => Object.assign(document.createElement('span'), { className:cls, textContent:text });
-
-function render() {
-  $('home').hidden = true; $('game').hidden = false;
-  const { board, color, phase } = st, setup = phase === 'setup', locked = st.ready[color];
-  const last = st.log.at(-1), rival = color === 'w' ? 'b' : 'w';
-  const shown = board.slice();
-  if (setup && picks.length === 2) { // preview the swap
-    const [a, b] = picks;
-    shown[a] = { ...board[a], t:board[b].t }; shown[b] = { ...board[b], t:board[a].t };
-  }
-  cells.forEach((el, i) => {
-    const s = color === 'w' ? (7 - (i >> 3)) * 8 + (i & 7) : (i >> 3) * 8 + 7 - (i & 7);
-    const p = shown[s], to = sel !== null && st.moves[sel]?.includes(s);
-    el.dataset.s = s;
-    const can = setup ? !locked && p?.c === color : to || !!st.moves[s];
-    el.className = ['sq', ((s >> 3) + (s & 7)) % 2 ? '' : 'd', can && 'can', to && 'to', to && p && 'full',
-      last && (s === last.from || s === last.to) && 'last', st.danger === s && 'danger',
-      (sel === s || picks.includes(s)) && 'sel'].filter(Boolean).join(' ');
-    el.replaceChildren();
-    let label = sqName(s);
-    if (p) {
-      el.append(span('pc ' + p.c, glyph(p.t)));
-      label += `, ${p.c === 'w' ? 'white' : 'black'} ${NAME[p.t]}`;
-      if (p.t !== p.look) { el.append(span('mask', glyph(p.look))); label += `, disguised as ${NAME[p.look]}`; }
-    }
-    if (i >= 56 || i % 8 === 0) el.append(span('co', i === 56 ? sqName(s) : i > 56 ? sqName(s)[0] : sqName(s)[1]));
-    el.setAttribute('aria-label', label);
-  });
-
-  const side = color === 'w' ? 'White' : 'Black', btns = [];
-  let title, detail = '', notice = '', bad = false;
-  if (setup) {
-    if (locked) {
-      title = 'Locked in';
-      detail = st.opponent === 'none' ? 'Waiting for someone to join.' : 'Waiting for your opponent to set up.';
-    } else {
-      title = 'Set your disguise';
-      detail = picks.length === 2
-        ? 'The gold badge shows what your opponent will see. You can still change it.'
-        : picks.length ? 'Now pick the piece to swap it with.' : `You play ${side}. Pick two of your pieces to swap.`;
-      btns.push(button('Lock in swap', () => api('setup', { swap:picks }), 'main', picks.length < 2),
-        button('No swap', () => { picks = []; api('setup', { swap:null }); }));
-      if (st.ready[rival]) notice = 'Your opponent is ready.';
-    }
-  } else if (phase === 'play') {
-    const mine = st.turn === color;
-    title = mine ? 'Your turn' : "Opponent's turn";
-    detail = `You play ${side}.`;
-    if (st.danger !== null) { notice = 'Your king is under attack.'; bad = true; }
-    else if (last?.c !== color && last?.exposed) notice = `That ${NAME[last.exposed]} is really a ${NAME[last.t]}!`;
-    else if (last?.c === color && last.taken && last.taken.t !== last.taken.look) notice = `The ${NAME[last.taken.look]} you took was really a ${NAME[last.taken.t]}!`;
-    if (st.drawOffer === rival) { notice = 'Your opponent offers a draw.'; bad = false; }
-    btns.push(st.drawOffer === rival ? button('Accept draw', () => api('draw'), 'main')
-      : button(st.drawOffer ? 'Draw offered' : 'Offer draw', () => api('draw'), '', !!st.drawOffer));
-    btns.push(button(armed ? 'Confirm resign' : 'Resign', () => { if (armed) return api('resign'); armed = true; render(); }));
-  } else {
-    title = !st.winner ? 'Draw' : st.winner === color ? 'You win' : 'You lose';
-    const won = st.winner === color;
-    detail = { king: won ? 'You captured the real king.' : 'Your king was captured.',
-      resign: won ? 'Your opponent resigned.' : 'You resigned.', agreed:'You both agreed.',
-      repetition:'The same position came up three times.', fifty:'50 moves each without a capture or pawn move.',
-      'no-moves':'The next player had no moves.' }[st.reason];
-    if (st.rematch.them) notice = 'Your opponent wants a rematch.';
-    btns.push(button(st.rematch.me ? 'Rematch requested' : 'Rematch', () => api('rematch'), 'main', st.rematch.me));
-  }
-  if (st.opponent === 'away') { notice = 'Your opponent is disconnected.'; bad = true; }
-  if (offline) { notice = 'Connection lost. Reconnecting…'; bad = true; }
-  $('title').textContent = title; $('detail').textContent = detail;
-  $('notice').textContent = notice; $('notice').className = bad ? 'bad' : '';
-  $('buttons').replaceChildren(...btns);
-
-  $('invite').hidden = st.opponent !== 'none';
-  $('code').textContent = st.code; $('inviteUrl').value = location.origin + '/?room=' + st.code;
-  $('logPanel').hidden = !st.log.length;
-  $('log').replaceChildren(...st.log.map((m, i) => {
-    const li = document.createElement('li');
-    let text = `${i + 1}. ${m.c === 'w' ? 'White' : 'Black'} ` + (m.castles ? 'castles' : `${NAME[m.t]} ${sqName(m.from)} to ${sqName(m.to)}`);
-    if (m.taken) text += `, takes ${NAME[m.taken.t]}`;
-    if (m.promo) text += `, becomes ${NAME[m.promo]}`;
-    li.append(text);
-    const notes = [];
-    if (m.exposed) notes.push(`was posing as a ${NAME[m.exposed]}`);
-    if (m.taken && m.taken.t !== m.taken.look) notes.push(`it looked like a ${NAME[m.taken.look]}`);
-    if (notes.length) li.append(' ', Object.assign(document.createElement('b'), { textContent:`(${notes.join('; ')})` }));
-    return li;
-  }));
-  $('log').scrollTop = $('log').scrollHeight;
-}
-
-$('create').onclick = async () => enter(await api('create'));
-$('joinForm').onsubmit = async e => { e.preventDefault(); enter(await api('join', { room:$('codeIn').value })); };
-$('copy').onclick = async () => {
-  try { await navigator.clipboard.writeText($('inviteUrl').value); $('copy').textContent = 'Copied'; }
-  catch { $('inviteUrl').select(); toast('Press Ctrl+C or Cmd+C to copy.'); }
-};
-
-const linked = new URLSearchParams(location.search).get('room')?.toUpperCase();
-let saved = null;
-try { saved = JSON.parse(sessionStorage.getItem('seat')); } catch {}
-if (saved && (!linked || linked === saved.room)) enter(saved);
-else if (linked) $('codeIn').value = linked, api('join', { room:linked }).then(enter);
-</script>
-</body>
-</html>
+let asked=null;
+const start=()=>{let s=null;try{s=JSON.parse(localStorage.getItem(KEY))}catch{}
+  g=s?.phase&&s.mode!=="net"?s:fresh();g.tc??=0;g.clock??=[0,0];g.flag??=0;opt={mode:"net",level:g.level,me:g.me,tc:g.tc};since=0;ui="home";try{show()}catch{g=fresh();show()}};
+let beat=0;setInterval(()=>{if(!g?.tc)return;if(spend()){stop();show()}else{paint();if(++beat%10===0)save()}},100);
+document.addEventListener("visibilitychange",()=>{if(!g)return;if(document.hidden)save();else if(g.mode!=="net")since=0});
+start();
+{const code=new URLSearchParams(location.search).get("room")?.toUpperCase();let old=null;try{old=JSON.parse(sessionStorage.getItem("seat"))}catch{}
+  if(old&&(!code||code===old.room))enter(old,null);else if(/^[A-Z0-9]{5}$/.test(code||"")){asked=code;ui="join";show()}}
+</script></body></html>
