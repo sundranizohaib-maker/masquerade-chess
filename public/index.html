@@ -1,0 +1,292 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Masquerade Chess</title>
+<style>
+:root { --bg:#1d1a2b; --panel:#29253b; --line:#443e5e; --ink:#f3eee3; --dim:#b3abc4; --gold:#e9b949; --red:#e0604c; --light:#e6dcc6; --dark:#8a7396; }
+* { box-sizing:border-box; }
+[hidden] { display:none !important; }
+body { margin:0; min-height:100vh; background:var(--bg); color:var(--ink); font:16px/1.5 system-ui,sans-serif; }
+h1,h2 { font-family:Georgia,'Times New Roman',serif; line-height:1.15; margin:0; text-wrap:balance; }
+p { margin:0; }
+button,input { font:inherit; color:inherit; }
+.btn { border:1px solid var(--line); background:transparent; border-radius:8px; padding:10px 16px; cursor:pointer; }
+.btn:hover { border-color:var(--dim); }
+.btn.main { background:var(--gold); border-color:var(--gold); color:#231c08; font-weight:600; }
+.btn:disabled { opacity:.45; cursor:default; }
+:focus-visible { outline:3px solid var(--gold); outline-offset:2px; }
+
+#home { max-width:460px; margin:0 auto; padding:12vh 20px 40px; display:grid; gap:24px; }
+#home h1 { font-size:44px; }
+#home p { color:var(--dim); }
+#joinForm { display:flex; gap:8px; }
+#codeIn { flex:1; min-width:0; background:var(--panel); border:1px solid var(--line); border-radius:8px; padding:10px 14px; text-transform:uppercase; }
+#codeIn::placeholder { text-transform:none; color:var(--dim); }
+
+#game { max-width:1080px; margin:0 auto; padding:20px 16px; display:grid; gap:20px; grid-template-columns:minmax(0,1fr) 300px; align-items:start; }
+#board { width:min(100%,calc(100vh - 40px)); margin:0 auto; aspect-ratio:1; display:grid; grid-template-columns:repeat(8,1fr); border-radius:6px; overflow:hidden; container-type:inline-size; }
+.sq { position:relative; border:0; padding:0; background:var(--light); aspect-ratio:1; display:grid; place-items:center; touch-action:manipulation; }
+.sq.d { background:var(--dark); }
+.sq.can { cursor:pointer; }
+.sq.last { box-shadow:inset 0 0 0 100px rgba(233,185,73,.38); }
+.sq.sel { box-shadow:inset 0 0 0 100px rgba(233,185,73,.8); }
+.sq.danger { box-shadow:inset 0 0 0 100px rgba(224,96,76,.75); }
+.sq:focus-visible { outline-offset:-4px; outline-color:#1d1a2b; z-index:1; }
+.pc { font:10cqw/1 'DejaVu Sans','Segoe UI Symbol','Apple Symbols','Noto Sans Symbols 2',sans-serif; pointer-events:none; paint-order:stroke fill; -webkit-text-stroke:.55cqw #241d2e; }
+.pc.w { color:#fffaf0; } .pc.b { color:#40334f; -webkit-text-stroke-color:#120e18; }
+.mask { position:absolute; right:3%; top:3%; width:36%; height:36%; border-radius:50%; background:var(--gold); color:#231c08; display:grid; place-items:center; font:3.3cqw/1 'DejaVu Sans','Segoe UI Symbol','Apple Symbols',sans-serif; pointer-events:none; }
+.sq.to::after { content:''; position:absolute; width:26%; height:26%; border-radius:50%; background:rgba(29,26,43,.45); }
+.sq.to.full::after { width:88%; height:88%; background:none; border:.8cqw solid rgba(29,26,43,.5); }
+.co { position:absolute; left:4%; bottom:2%; font:600 max(9px,1.7cqw)/1 system-ui; color:#3a3047; pointer-events:none; }
+
+#side { display:grid; gap:16px; }
+.panel { background:var(--panel); border-radius:10px; padding:16px; display:grid; gap:12px; }
+#title { font-size:26px; }
+#detail,.dim { color:var(--dim); }
+#notice { color:var(--gold); } #notice.bad { color:#ff9a88; }
+.row { display:flex; flex-wrap:wrap; gap:8px; } .row .btn { flex:1; }
+#inviteUrl { width:100%; background:var(--bg); border:1px solid var(--line); border-radius:8px; padding:8px 10px; font-size:14px; }
+#log { margin:0; padding:0; list-style:none; max-height:260px; overflow:auto; font-size:14px; }
+#log li { padding:4px 0; border-top:1px solid var(--line); } #log li:first-child { border:0; }
+#log b { color:var(--gold); font-weight:600; }
+#promo { background:var(--panel); color:var(--ink); border:1px solid var(--line); border-radius:12px; padding:20px; }
+#promo::backdrop { background:rgba(0,0,0,.55); }
+#promo .row { margin-top:12px; }
+#toast { position:fixed; left:50%; bottom:20px; transform:translateX(-50%); background:var(--red); color:#1b0805; font-weight:600; padding:10px 16px; border-radius:8px; max-width:90vw; }
+@media (max-width:820px) { #game { grid-template-columns:minmax(0,1fr); padding:10px; } #board { width:min(100%,75vh); } }
+</style>
+</head>
+<body>
+<main id="home">
+  <h1>Masquerade Chess</h1>
+  <p>Secretly swap two of your pieces before the first move. Your opponent sees a normal board and has to work out what is lying to them.</p>
+  <button class="btn main" id="create">Create a game</button>
+  <form id="joinForm">
+    <input id="codeIn" aria-label="Game code" placeholder="Game code" maxlength="5" autocomplete="off" required>
+    <button class="btn">Join</button>
+  </form>
+</main>
+
+<main id="game" hidden>
+  <div id="board" role="group" aria-label="Chess board"></div>
+  <aside id="side">
+    <section class="panel">
+      <div aria-live="polite">
+        <h2 id="title"></h2>
+        <p id="detail"></p>
+        <p id="notice"></p>
+      </div>
+      <div class="row" id="buttons"></div>
+    </section>
+    <section class="panel" id="invite">
+      <p>Send this link to your opponent. Game code: <strong id="code"></strong></p>
+      <input id="inviteUrl" readonly aria-label="Invite link">
+      <button class="btn" id="copy">Copy link</button>
+    </section>
+    <section class="panel" id="logPanel"><ol id="log"></ol></section>
+    <details class="panel"><summary>How it works</summary>
+      <p class="dim">Pieces always move as what they really are. A disguise drops when the piece makes a move its fake self could not, or when it is captured.</p>
+      <p class="dim">Capture the real king to win. There is no checkmate, and you are only warned about threats you can see. A disguised attacker gives no warning.</p>
+    </details>
+  </aside>
+</main>
+<dialog id="promo"><strong>Promote to</strong><div class="row"></div></dialog>
+<div id="toast" role="alert" hidden></div>
+
+<script>
+const $ = id => document.getElementById(id);
+const GLYPH = { k:'♚', q:'♛', r:'♜', b:'♝', n:'♞', p:'♟' };
+const NAME = { k:'king', q:'queen', r:'rook', b:'bishop', n:'knight', p:'pawn' };
+const sqName = s => 'abcdefgh'[s & 7] + ((s >> 3) + 1);
+const glyph = t => GLYPH[t] + '\uFE0E';
+let me = null, st = null, source = null, sel = null, picks = [], armed = false, offline = false, toastTimer;
+
+function toast(text) {
+  $('toast').textContent = text; $('toast').hidden = false;
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => $('toast').hidden = true, 4000);
+}
+async function api(name, body = {}) {
+  try {
+    const r = await fetch('/api/' + name, { method:'POST', body:JSON.stringify({ ...me, ...body }) });
+    const data = await r.json();
+    if (!r.ok) throw new Error(data.error);
+    return data;
+  } catch (e) {
+    toast(e instanceof TypeError ? 'Could not reach the server. Try again.' : e.message);
+  }
+}
+function enter(seat) {
+  if (!seat) return;
+  me = seat;
+  sessionStorage.setItem('seat', JSON.stringify(me)); // per tab, so two tabs can be two players
+  history.replaceState(null, '', '/?room=' + me.room);
+  connect();
+}
+function connect() {
+  source?.close();
+  source = new EventSource(`/api/events?room=${me.room}&token=${me.token}`);
+  source.onmessage = e => {
+    const next = JSON.parse(e.data);
+    if (!st || next.log.length !== st.log.length || next.phase !== st.phase) { sel = null; armed = false; }
+    if (!st || next.phase !== 'setup' || st.phase !== 'setup') picks = [];
+    st = next; offline = false; render();
+  };
+  source.onerror = () => {
+    if (st) { offline = true; render(); }
+    // The browser retries by itself unless the stream is CLOSED, which also happens
+    // on page unload and proxy errors. Only the server can say the game is gone.
+    if (source.readyState === EventSource.CLOSED) setTimeout(recheck, 1500);
+  };
+}
+async function recheck() {
+  let gone = false;
+  try { gone = (await fetch('/api/check', { method:'POST', body:JSON.stringify(me) })).status === 400; } catch {}
+  if (!gone) return connect();
+  sessionStorage.removeItem('seat'); me = st = null;
+  $('game').hidden = true; $('home').hidden = false;
+  history.replaceState(null, '', '/'); toast('That game is no longer available.');
+}
+
+// Free hosts sleep when no requests arrive, which would wipe a game during a long think.
+setInterval(() => { if (me) fetch('/api/check', { method:'POST', body:JSON.stringify(me) }).catch(() => {}); }, 4 * 60 * 1000);
+
+const cells = Array.from({ length:64 }, () => {
+  const b = document.createElement('button');
+  b.onclick = () => tap(+b.dataset.s);
+  $('board').append(b);
+  return b;
+});
+
+function tap(s) {
+  if (!st) return;
+  const mine = st.board[s]?.c === st.color;
+  if (st.phase === 'setup') {
+    if (st.ready[st.color] || !mine) return;
+    if (picks.includes(s)) picks = picks.filter(x => x !== s);
+    else if (picks.length === 1 && st.board[picks[0]].t === st.board[s].t) return toast('Pick two different kinds of piece.');
+    else picks = picks.length === 2 ? [s] : [...picks, s];
+    return render();
+  }
+  if (sel !== null && st.moves[sel]?.includes(s)) return go(sel, s);
+  sel = mine && st.moves[s] && sel !== s ? s : null;
+  render();
+}
+function go(from, to) {
+  const last = st.color === 'w' ? 7 : 0;
+  if (st.board[from].t !== 'p' || (to >> 3) !== last) return api('move', { from, to });
+  const row = $('promo').querySelector('.row');
+  row.replaceChildren(...['q','r','b','n'].map(t => button(NAME[t], () => { $('promo').close(); api('move', { from, to, promo:t }); })));
+  $('promo').showModal();
+}
+function button(label, fn, cls = '', disabled = false) {
+  const b = document.createElement('button');
+  b.className = 'btn ' + cls; b.textContent = label; b.onclick = fn; b.disabled = disabled;
+  return b;
+}
+const span = (cls, text) => Object.assign(document.createElement('span'), { className:cls, textContent:text });
+
+function render() {
+  $('home').hidden = true; $('game').hidden = false;
+  const { board, color, phase } = st, setup = phase === 'setup', locked = st.ready[color];
+  const last = st.log.at(-1), rival = color === 'w' ? 'b' : 'w';
+  const shown = board.slice();
+  if (setup && picks.length === 2) { // preview the swap
+    const [a, b] = picks;
+    shown[a] = { ...board[a], t:board[b].t }; shown[b] = { ...board[b], t:board[a].t };
+  }
+  cells.forEach((el, i) => {
+    const s = color === 'w' ? (7 - (i >> 3)) * 8 + (i & 7) : (i >> 3) * 8 + 7 - (i & 7);
+    const p = shown[s], to = sel !== null && st.moves[sel]?.includes(s);
+    el.dataset.s = s;
+    const can = setup ? !locked && p?.c === color : to || !!st.moves[s];
+    el.className = ['sq', ((s >> 3) + (s & 7)) % 2 ? '' : 'd', can && 'can', to && 'to', to && p && 'full',
+      last && (s === last.from || s === last.to) && 'last', st.danger === s && 'danger',
+      (sel === s || picks.includes(s)) && 'sel'].filter(Boolean).join(' ');
+    el.replaceChildren();
+    let label = sqName(s);
+    if (p) {
+      el.append(span('pc ' + p.c, glyph(p.t)));
+      label += `, ${p.c === 'w' ? 'white' : 'black'} ${NAME[p.t]}`;
+      if (p.t !== p.look) { el.append(span('mask', glyph(p.look))); label += `, disguised as ${NAME[p.look]}`; }
+    }
+    if (i >= 56 || i % 8 === 0) el.append(span('co', i === 56 ? sqName(s) : i > 56 ? sqName(s)[0] : sqName(s)[1]));
+    el.setAttribute('aria-label', label);
+  });
+
+  const side = color === 'w' ? 'White' : 'Black', btns = [];
+  let title, detail = '', notice = '', bad = false;
+  if (setup) {
+    if (locked) {
+      title = 'Locked in';
+      detail = st.opponent === 'none' ? 'Waiting for someone to join.' : 'Waiting for your opponent to set up.';
+    } else {
+      title = 'Set your disguise';
+      detail = picks.length === 2
+        ? 'The gold badge shows what your opponent will see. You can still change it.'
+        : picks.length ? 'Now pick the piece to swap it with.' : `You play ${side}. Pick two of your pieces to swap.`;
+      btns.push(button('Lock in swap', () => api('setup', { swap:picks }), 'main', picks.length < 2),
+        button('No swap', () => { picks = []; api('setup', { swap:null }); }));
+      if (st.ready[rival]) notice = 'Your opponent is ready.';
+    }
+  } else if (phase === 'play') {
+    const mine = st.turn === color;
+    title = mine ? 'Your turn' : "Opponent's turn";
+    detail = `You play ${side}.`;
+    if (st.danger !== null) { notice = 'Your king is under attack.'; bad = true; }
+    else if (last?.c !== color && last?.exposed) notice = `That ${NAME[last.exposed]} is really a ${NAME[last.t]}!`;
+    else if (last?.c === color && last.taken && last.taken.t !== last.taken.look) notice = `The ${NAME[last.taken.look]} you took was really a ${NAME[last.taken.t]}!`;
+    if (st.drawOffer === rival) { notice = 'Your opponent offers a draw.'; bad = false; }
+    btns.push(st.drawOffer === rival ? button('Accept draw', () => api('draw'), 'main')
+      : button(st.drawOffer ? 'Draw offered' : 'Offer draw', () => api('draw'), '', !!st.drawOffer));
+    btns.push(button(armed ? 'Confirm resign' : 'Resign', () => { if (armed) return api('resign'); armed = true; render(); }));
+  } else {
+    title = !st.winner ? 'Draw' : st.winner === color ? 'You win' : 'You lose';
+    const won = st.winner === color;
+    detail = { king: won ? 'You captured the real king.' : 'Your king was captured.',
+      resign: won ? 'Your opponent resigned.' : 'You resigned.', agreed:'You both agreed.',
+      repetition:'The same position came up three times.', fifty:'50 moves each without a capture or pawn move.',
+      'no-moves':'The next player had no moves.' }[st.reason];
+    if (st.rematch.them) notice = 'Your opponent wants a rematch.';
+    btns.push(button(st.rematch.me ? 'Rematch requested' : 'Rematch', () => api('rematch'), 'main', st.rematch.me));
+  }
+  if (st.opponent === 'away') { notice = 'Your opponent is disconnected.'; bad = true; }
+  if (offline) { notice = 'Connection lost. Reconnecting…'; bad = true; }
+  $('title').textContent = title; $('detail').textContent = detail;
+  $('notice').textContent = notice; $('notice').className = bad ? 'bad' : '';
+  $('buttons').replaceChildren(...btns);
+
+  $('invite').hidden = st.opponent !== 'none';
+  $('code').textContent = st.code; $('inviteUrl').value = location.origin + '/?room=' + st.code;
+  $('logPanel').hidden = !st.log.length;
+  $('log').replaceChildren(...st.log.map((m, i) => {
+    const li = document.createElement('li');
+    let text = `${i + 1}. ${m.c === 'w' ? 'White' : 'Black'} ` + (m.castles ? 'castles' : `${NAME[m.t]} ${sqName(m.from)} to ${sqName(m.to)}`);
+    if (m.taken) text += `, takes ${NAME[m.taken.t]}`;
+    if (m.promo) text += `, becomes ${NAME[m.promo]}`;
+    li.append(text);
+    const notes = [];
+    if (m.exposed) notes.push(`was posing as a ${NAME[m.exposed]}`);
+    if (m.taken && m.taken.t !== m.taken.look) notes.push(`it looked like a ${NAME[m.taken.look]}`);
+    if (notes.length) li.append(' ', Object.assign(document.createElement('b'), { textContent:`(${notes.join('; ')})` }));
+    return li;
+  }));
+  $('log').scrollTop = $('log').scrollHeight;
+}
+
+$('create').onclick = async () => enter(await api('create'));
+$('joinForm').onsubmit = async e => { e.preventDefault(); enter(await api('join', { room:$('codeIn').value })); };
+$('copy').onclick = async () => {
+  try { await navigator.clipboard.writeText($('inviteUrl').value); $('copy').textContent = 'Copied'; }
+  catch { $('inviteUrl').select(); toast('Press Ctrl+C or Cmd+C to copy.'); }
+};
+
+const linked = new URLSearchParams(location.search).get('room')?.toUpperCase();
+let saved = null;
+try { saved = JSON.parse(sessionStorage.getItem('seat')); } catch {}
+if (saved && (!linked || linked === saved.room)) enter(saved);
+else if (linked) $('codeIn').value = linked, api('join', { room:linked }).then(enter);
+</script>
+</body>
+</html>
